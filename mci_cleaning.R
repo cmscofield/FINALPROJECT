@@ -37,7 +37,25 @@ mci_total_per_boro <- MCI_per_bldg %>%
   select(Borough, boro_total_increases, boro_average_increases, boro_total_allow_cost, boro_average_allow_cost) %>% 
   unique()
 
+# What are the most common MCIs per boro that are filed, approved? 
 
+# Categorize messy titles of repairs; needs to still be done
+repair_categories <- mci_data$`MCI ITEM` %>% unique() %>% as.data.frame()
+
+# Figure out line of code to (1) map mci item to category, (2) count number in that category per boro
+# CMS: I need to add in boro data; might be worth reorganizing the original dataset to only have to do this once
+repair_types <- mci_data %>%
+  mutate(zip = str_sub(`BLDG ADDRESS`, -5)) %>% 
+  # Add Zip codes, neighborhood names, and boroughs
+  merge(zips, by = "zip", all=TRUE) %>% 
+  # Remove neighborhoods outside of the city limits (Yonkers, Long beach, etc),
+  # Remove extra rows from the zips file (i.e. a zip code that just didnt have any MCIs)
+  filter(!is.na(ZipCode), !is.na(`BLDG ADDRESS`)) %>% 
+  select(`MCI ITEM`, `DOCKET NO`, `CLOSING DATE`, `CLOSE CODE`, Borough) %>%
+  ungroup() %>% 
+  group_by(Borough) #%>% 
+#  mutate(repair_frequency = count(`MCI ITEM` #TKTKTKTK
+                                  ))
 
 class_C<-HCV_raw %>% filter(Class=="C")
 class_B<-HCV_raw %>% filter(Class=="B")

@@ -40,7 +40,111 @@ mci_total_per_boro <- MCI_per_bldg %>%
 # What are the most common MCIs per boro that are filed, approved? 
 
 # Categorize messy titles of repairs; needs to still be done
-repair_categories <- mci_data$`MCI ITEM` %>% unique() %>% as.data.frame()
+repair_categories <- mci_data$`MCI ITEM` %>% unique() %>% as.data.frame() |> rename(`MCI ITEM` = .)
+
+clean_repair_cat <- repair_categories |> 
+  mutate(
+    #assigning to categories - see MCI_Repair_Categories_KEY.xlsx for details on assignments
+    repair_category = case_when(
+      # Professional services
+      str_detect(`MCI ITEM`, "ACHITECTURAL SERVICE|ARCH FEES STRUC WORK|ENG FEE STRUCT WORK|ARCHITECT|ENGINEER|CONSULTANT|FILINGS|EXPEDITING|ARCHITEC. FEES I|ARCHITEC. FEES II|ARCHITECURAL FEES|PERMIT SERVICES|SPECIAL INSPECTIONS|INSPECTION") ~
+        "Architectural & Engineering Services",
+      
+      # Environmental remediation
+      str_detect(`MCI ITEM`, "ASBESTOS|AIR MONITOR|ABSESTOS REMOVAL|ABSESTOSMONITORINGEX") ~
+        "Asbestos & Environmental Remediation",
+      
+      # Scaffolding and temporary structures
+      str_detect(`MCI ITEM`, "SCAFFOLD|SIDEWALK SHED|SIDEWALK BRIDGE|SWING STAGE|SHED") ~
+        "Scaffolding & Sidewalk Sheds",
+     
+      # Elevators
+      str_detect(`MCI ITEM`, "ELEVATOR|ELEV\\.") ~
+        "Elevators",
+      
+      # Security and communication
+      str_detect(`MCI ITEM`, "CAMERA|SECURITY|INTERCOM|SURVEILLANCE|MAILBOXES") ~
+        "Security & Communication Systems",
+      
+      # Heating and boilers
+      str_detect(`MCI ITEM`, "BOILER|BURNER|RADIATOR|HEAT TIMER|OIL CONVERSION|GAS CONVERSION|FUEL") ~
+        "Heating & Boiler Systems",
+      
+      # Gas systems
+      str_detect(`MCI ITEM`, "GAS REPIPE|GAS REPIP|GAS PIPING|GAS INSTALL|GAS RE-PIPE|GAS RE-PIPING|NEW SPARK IGNITION") ~
+        "Gas Systems",
+      
+      # Plumbing and water
+      str_detect(`MCI ITEM`, "PLUMB|WATER|SEWER|BACKFLOW|PUMP|POOL PIPING") ~
+        "Plumbing & Water Systems",
+      
+      # Electrical
+      str_detect(`MCI ITEM`, "WIRING|ELECTRIC|LIGHT") ~
+        "Electrical Systems",
+      
+      # HVAC
+      str_detect(`MCI ITEM`, "HVAC|AIR CONDITION|CHILLER|AIRDUCT|DAMPER|NEW AIR VENT VALVES") ~
+        "HVAC & Cooling Systems",
+      
+      # Roofing
+      str_detect(`MCI ITEM`, "ROOF|PARAPET|COPING|SKYLIGHT|FLASHING") ~
+        "Roofing & Roof Structures",
+      
+      #Chimney 
+      str_detect(`MCI ITEM`, "CHIMNEY|CHIMNEY LINER|CHIMNEY STACK|CHIMNEY STEEL LINER|NEW CHIMNEY LINER") ~
+        "Chimney",
+      
+      # Facade
+      str_detect(`MCI ITEM`, "FACADE|POINTING|BRICK|MASONRY|LINTEL|EXT.*WALL|RESURFACING EXTERIOR") ~
+        "Facade",
+      
+      # Windows
+      str_detect(`MCI ITEM`, "WINDOW|GLAZING") ~
+        "Windows",
+      
+      # Doors and entrances
+      str_detect(`MCI ITEM`, "DOOR|ENTRANCE|VESTIBULE|CANOPY|BUILDING ENTRY") ~
+        "Doors & Entrances",
+      
+      # Sidewalks and paving
+      str_detect(`MCI ITEM`, "SIDEWALK|PAVING|PARKING LOT") ~
+        "Sidewalks & Paving",
+      
+      # Waste management
+      str_detect(`MCI ITEM`, "COMPACTOR|CHUTE|WASTE COMPCTR RM DRS") ~
+        "Waste Management",
+      
+      # Interior and common areas
+      str_detect(`MCI ITEM`, "LOBBY|HALLWAY|FLOOR|FLOORING|PAINT|STAIR|SHEETROCK|LOCKER|BATHROOMS UPGRADE") ~
+        "Interior & Common Areas",
+      
+      # Exterior structures and improvements
+      str_detect(`MCI ITEM`, "REL. EXTERIOR REST.|BALCONY|TERRACE|RAILING|HANDRAIL|FENCE|COURTYARD|STOOP|ACCESSIBILITY RAMP|EXTERIOR RESTORATION|FIRE ESCAPES|CONCRETE|CEMENT|STRUCTURAL STEEL|RETAINING WALL") ~
+        "Exterior Structures & Improvements",
+      
+      TRUE ~ "Other/Unclassified"))
+
+#Checking the Other/Unclassified Category 
+clean_repair_cat |> 
+  filter(repair_category == "Other/Unclassified") |> 
+  distinct(`MCI ITEM`) |> 
+  arrange(`MCI ITEM`)
+
+#Checking how the original categories were organized
+clean_repair_cat |>
+  distinct(`MCI ITEM`, repair_category) |>
+  arrange(repair_category, `MCI ITEM`) |>
+  group_by(repair_category) |>
+  summarise(
+    MCI_ITEMS = paste(`MCI ITEM`, collapse = ", "),
+    .groups = "drop") |>
+  print(n = 25)
+
+#Join the clean categories to the mci_data 
+mci_by_cat <- mci_data |> 
+  left_join(
+    clean_repair_cat,
+    by = "MCI ITEM")
 
 # Figure out line of code to (1) map mci item to category, (2) count number in that category per boro
 # CMS: I need to add in boro data; might be worth reorganizing the original dataset to only have to do this once

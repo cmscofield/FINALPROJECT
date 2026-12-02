@@ -39,7 +39,7 @@ mci_total_per_boro <- MCI_per_bldg %>%
 
 # What are the most common MCIs per boro that are filed, approved? 
 
-# Categorize messy titles of repairs; needs to still be done
+# Categorize messy titles of repairs;
 repair_categories <- mci_data$`MCI ITEM` %>% unique() %>% as.data.frame() |> rename(`MCI ITEM` = .)
 
 clean_repair_cat <- repair_categories |> 

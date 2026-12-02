@@ -1,9 +1,9 @@
 library(tidyverse)
 
+# Import Data
 mci_data <-read_csv("major-capital-improvement-cases-master-v2.csv")
 #Zip Codes https://github.com/erikgregorywebb/nyc-housing/blob/master/Data/nyc-zip-codes.csv
 zips <- read_csv("nyc-zip-codes.csv") %>% mutate(zip=as.character(ZipCode))
-HCV_raw <- read_csv("Housing_Maintenance_Code_Violations_20261129.csv")
 
 
 MCI_per_bldg <- mci_data %>% 
@@ -140,30 +140,26 @@ clean_repair_cat |>
     .groups = "drop") |>
   print(n = 25)
 
-#Join the clean categories to the mci_data 
+#Join the clean categories to the mci_data
 mci_by_cat <- mci_data |> 
   left_join(
     clean_repair_cat,
-    by = "MCI ITEM")
-
-# Figure out line of code to (1) map mci item to category, (2) count number in that category per boro
-# CMS: I need to add in boro data; might be worth reorganizing the original dataset to only have to do this once
-repair_types <- mci_data %>%
+    by = "MCI ITEM") %>% 
   mutate(zip = str_sub(`BLDG ADDRESS`, -5)) %>% 
   # Add Zip codes, neighborhood names, and boroughs
   merge(zips, by = "zip", all=TRUE) %>% 
-  # Remove neighborhoods outside of the city limits (Yonkers, Long beach, etc),
-  # Remove extra rows from the zips file (i.e. a zip code that just didnt have any MCIs)
-  filter(!is.na(ZipCode), !is.na(`BLDG ADDRESS`)) %>% 
-  select(`MCI ITEM`, `DOCKET NO`, `CLOSING DATE`, `CLOSE CODE`, Borough) %>%
-  ungroup() %>% 
-  group_by(Borough) #%>% 
-#  mutate(repair_frequency = count(`MCI ITEM` #TKTKTKTK
-                                  ))
+  group_by(Borough) %>% 
+  select(`MCI ITEM`, repair_category, `DOCKET NO`, `CLOSING DATE`, `CLOSE CODE`, Borough)
 
-class_C<-HCV_raw %>% filter(Class=="C")
-class_B<-HCV_raw %>% filter(Class=="B")
-class_A<-HCV_raw %>% filter(Class=="A")
+category_counts <- mci_by_cat %>%
+  filter(!is.na(repair_category), !is.na(Borough)) %>% # Remove empty/NA rows
+  count(Borough, repair_category, sort = TRUE)
+
+
+
+
+
+
 
 
 

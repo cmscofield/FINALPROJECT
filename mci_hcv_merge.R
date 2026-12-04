@@ -41,11 +41,43 @@ print(MCI_approved_unique %>% count(`BLDG ADDRESS`) %>% filter(n>1))
 
 # Now, we find instances where the MCI was approved while the violation was open : 
 # This looks like Violation Inspection Date < MCI Close Date < Viol end date, merging in MCIs (wide)
+# Merging by both bbl and bin to avoid instances of a singular building matching to the entire tax lot (like Peter Cooper Village)
 mci_with_open_viol <- mci_hcvs %>% merge(MCI_approved_unique %>% mutate(`CLOSING DATE`=mdy(`CLOSING DATE`)), by = c("BBL", "BIN")) %>% 
   filter(`CLOSING DATE` < viol_end_date & `CLOSING DATE` > insp_date) %>% 
   filter(Class == "C")
 
-# LIst of buildings with an MCI closing while a Class C was open:
-list_of_builds <- mci_with_open_viol %>% 
+# List of buildings with an MCI closing while a Class C was open:
+list_of_builds_ClassC <- mci_with_open_viol %>% 
   group_by(`_location`, `CLOSING DATE`) %>% 
   count()
+
+
+#### RQ 2: How does Class C incidence compare before and after the MCI?
+
+# We'll construct a balanced panel covering each building
+# Because there's 99 buildings with multiple MCI apps, we first look at buildings with only 1 app, and then incorporate the multiple-MCIs, counting only the first.
+
+### @ CMS: SHould we be doing MCI Address first, so that HCVs match to the MCI and some MCI rows are non violations? yes? 
+count_c_viols_year <- HCV_raw %>% filter(Class=="C") %>% 
+  mutate(InspectionDate = mdy(InspectionDate),
+         inspectionyear = year(InspectionDate),
+         inspectionmonth = month(InspectionDate),
+         inspectionYM = inspectionyear*100 + inspectionmonth) %>% 
+  group_by(BBL, BIN, inspectionYM) %>% 
+  summarise(
+    n_violations = n(),
+    n_rent_impairing = sum(RentImpairing == "Y", na.rm = T)
+  ) %>% 
+  filter(BBL %in% mci_address_bbls$BBL) %>% 
+  filter(BIN %in% mci_address_bbls$BIN) %>% 
+  ungroup()
+
+panel_mcis <- panel_data(count_c_viols_year, id = BBL, wave = inspectionYM) %>%
+  ungroup() %>% 
+  complete(BBL, inspectionYM) %>% 
+  group_by(BBL) %>% 
+  fill(`BIN`, .direction = 'downup') %>%
+  mutate(across(where(is.numeric), ~ replace_na(., 0)))
+
+### THIS IS A PANEL OF ONLY THE BBLS WITH VIOLATIONS IN OUR MCI UNIVERSE
+### WE SHOULD ADD BACK IN THE MCIS THAT DONT HAVE ANY VIOLATIONS ? 

@@ -1,17 +1,44 @@
+#### Overview ====
+# This script incorporates housing code violation data into this analysis. 
+
+# First, we look at instances of open violations when an MCI was granted 
+# Second, we build a balanced panel at +/- 5 years from close date to compare the incidence of violations before and after the MCI
+
+####        =====
 library(tidyverse)
+library(lubridate)
 
 # Import Housing Code Violation Data
-HCV_raw <- read_csv("Housing_Maintenance_Code_Violations_20261129.csv")
-geocoded <- read_csv("GEOCODED_major-capital-improvement-cases-master-v2.csv") %>% 
-  rename(Latitude = `Geocodio Latitude`,
-         Longitude = `Geocodio Longitude` )
+HCV_raw <- read_csv("Housing_Maintenance_Code_Violations_20261129.csv") %>% mutate(BIN = as.character(BIN), BBL = as.character(BBL))
 
-# Separate by violation Class
-class_C<-HCV_raw %>% filter(Class=="C")
-class_B<-HCV_raw %>% filter(Class=="B")
-class_A<-HCV_raw %>% filter(Class=="A")
+#### RQ 1: Are there any instances of open violations when an MCI was granted? ====
 
+# Filter violations data for only the BBLs in our MCI data (here, including A|B|C violations)
+# @CMS **** Remember to rerun this once we have all the MCI BBLs coded *****
+# Since MCI data has some that give us an address range rather than individual building, we should use the tax lot (BBL) though ideally we'd be using BIN (but we dont get BINs from HCR's MCI data)
+mci_hcvs <- HCV_raw %>% 
+  filter(BBL %in% mci_address_bbls$BBL) %>% 
+  mutate(insp_date = mdy(InspectionDate),
+         cert_date = mdy(CertifiedDate),
+         status_date = mdy(CurrentStatusDate),
+         # get an end date for the violation: if its open, 2099, if it's closed, the certified date
+         viol_end_date = case_when(
+           ViolationStatus == "Open" ~ as.Date("2099-12-31"),
+           !is.na(cert_date) ~ cert_date,
+           TRUE ~ status_date))
 
-# Bring HCV Violations Data to MCI Data 
-mci_buildings_viols <- geocoded %>% merge(class_C, by = lat )
-merged_df <- left_join(class_C, geocoded, by = c("Latitude", "Longitude"), relationship = "many-to-many")
+# First, get cleaned one row per bldg per close date from MCIs, and ONLY granted MCIs
+MCI_approved_unique <- MCI_per_bldg %>% filter(`CLOSE CODE` != "DE") %>% select(!c(`ALLOW COST`,`MONTHLY MCI INCR PER ROOM`,allowcost_num)) %>% unique()
+# Summ Stat: How many buildings have more than one MCI app? There are 99 buildings that have more than 2 applications over different dates
+print(MCI_approved_unique %>% count(`BLDG ADDRESS`) %>% filter(n>1))
+
+# Now, we find instances where the MCI was approved while the violation was open : 
+# This looks like Violation Inspection Date < MCI Close Date < Viol end date, merging in MCIs (wide)
+mci_with_open_viol <- mci_hcvs %>% merge(MCI_approved_unique %>% mutate(`CLOSING DATE`=mdy(`CLOSING DATE`)), by = c("BBL", "BIN")) %>% 
+  filter(`CLOSING DATE` < viol_end_date & `CLOSING DATE` > insp_date) %>% 
+  filter(Class == "C")
+
+# LIst of buildings with an MCI closing while a Class C was open:
+list_of_builds <- mci_with_open_viol %>% 
+  group_by(`_location`, `CLOSING DATE`) %>% 
+  count()

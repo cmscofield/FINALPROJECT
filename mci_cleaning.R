@@ -1,7 +1,21 @@
+#### Overview ====
+# This script cleans major capital improvement (MCI) data, incorporates geocoding, and summarizes claims based on 
+# claim amount per borough and categorizes types of MCI repairs 
+# We use the dataframe "MCI_per_bldg" in the script "mci_hcv_merge.R"
+####        =====
+
 library(tidyverse)
 
 # Import Data
 mci_data <-read_csv("major-capital-improvement-cases-master-v2.csv")
+mci_address_bbls <- read_csv("mci_addresses_w_binbbl.csv") %>% 
+  rename(BBL = '_bbl',
+         BIN = '_bin',
+         geoLatitude = '_latitude',
+         geoLongitude = '_longitude') %>% 
+  select(!`_status`) %>% 
+  mutate(BBL = as.character(BBL),
+         BIN = as.character(BIN))
 #Zip Codes https://github.com/erikgregorywebb/nyc-housing/blob/master/Data/nyc-zip-codes.csv
 zips <- read_csv("nyc-zip-codes.csv") %>% mutate(zip=as.character(ZipCode))
 
@@ -18,9 +32,13 @@ MCI_per_bldg <- mci_data %>%
   merge(zips, by = "zip", all=TRUE) %>% 
   # Remove neighborhoods outside of the city limits (Yonkers, Long beach, etc),
   # Remove extra rows from the zips file (i.e. a zip code that just didnt have any MCIs)
-  filter(!is.na(ZipCode), !is.na(`BLDG ADDRESS`))
+  filter(!is.na(ZipCode), !is.na(`BLDG ADDRESS`)) %>% 
+  #Add in the BBL/latlong info for next steps
+  merge(mci_address_bbls)
 
-## Where are MCIs most prevalent in NYC? (By boro, and status)
+#write_csv(MCI_per_bldg, "MCI_per_bldg_SCRATCH.csv")
+
+#### Where are MCIs most prevalent in NYC? (By boro, and status) ====
 mci_total_per_boro <- MCI_per_bldg %>% 
   # We want the total allowed mci improvement and total rent increase for each building and each closing date (some buildings have multiple mci apps on diff dates, we want to capture this)
   group_by(`BLDG ADDRESS`, `CLOSING DATE`) %>% 
@@ -37,7 +55,7 @@ mci_total_per_boro <- MCI_per_bldg %>%
   select(Borough, boro_total_increases, boro_average_increases, boro_total_allow_cost, boro_average_allow_cost) %>% 
   unique()
 
-# What are the most common MCIs per boro that are filed, approved? 
+#### What are the most common MCIs per boro that are filed, approved? ====
 
 # Categorize messy titles of repairs;
 repair_categories <- mci_data$`MCI ITEM` %>% unique() %>% as.data.frame() |> rename(`MCI ITEM` = .)

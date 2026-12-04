@@ -7,9 +7,16 @@
 ####        =====
 library(tidyverse)
 library(lubridate)
+library(panelr)
 
 # Import Housing Code Violation Data
+# This covers 01/01/2022 through 2026/11/29, is all types (A|B|C|I)
 HCV_raw <- read_csv("Housing_Maintenance_Code_Violations_20261129.csv") %>% mutate(BIN = as.character(BIN), BBL = as.character(BBL))
+# This covers 01/01/2018 through 2021/12/31, is all types (A|B|C|I)
+HCV_older <- read_csv("Housing_Maintenance_Code_Violations_20261204.csv")%>% mutate(BIN = as.character(BIN), BBL = as.character(BBL))
+
+# Smushing them together so we can have all the data for our panel later.
+HCV_raw <- rbind(HCV_raw, HCV_older)
 
 #### RQ 1: Are there any instances of open violations when an MCI was granted? ====
 

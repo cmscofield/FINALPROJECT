@@ -2,7 +2,7 @@
 This repository contains the code used in the analysis for the article, [blog post](link here). We measure the impact of major capital improvements (MCIs) on housing safety, vis-a-vis the incidence of housing code violations following an approved MCI.
 Most data is provided in this repo, but you will need to download housing code violations yourself (details below). 
 
-With questions/comments, please reach out to cristina.scofield@nyu.edu or [rb]@email. All errors are our own. 
+With questions/comments, please reach out to cristina.scofield@nyu.edu or rachel.boose@nyu.edu All errors are our own. 
 
 #### Data Information:
 
@@ -16,3 +16,6 @@ The output of this is the file "mci_addresses_w_binbbl.csv".
 
 ##### Housing Code Violations Data
 Housing Code Violations data is very large. You can download violations via [NYC Open Data's Housing Maintenance Code Violations](https://data.cityofnewyork.us/Housing-Development/Housing-Maintenance-Code-Violations/wvxf-dwi5/about_data) dataset. 
+
+#### Property Address Directory
+You can download the Property Address Directory information from [NYC Open Data's Property Address Directory](https://data.cityofnewyork.us/City-Government/Property-Address-Directory/bc8t-ecyu/about_data)

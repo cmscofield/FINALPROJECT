@@ -13,7 +13,7 @@ missing_mci_addresses_w_binbbl <- read_csv("mci_addresses_w_binbbl.csv") |>
 
 #read in Property address directory file downloaded from https://data.cityofnewyork.us/City-Government/Property-Address-Directory/bc8t-ecyu/about_data
 PAD <- read_csv(
-  "C:/Users/rache/FINALPROJECT/PAD/bobaadr.txt",
+  "PAD/bobaadr.txt",
   col_select = c("boro", "block", "lot", "bin", "lhnd", "hhnd", "stname"),
   col_types  = cols(.default = "c")
 )
@@ -143,4 +143,4 @@ final_matched <- missing_mci_addresses_w_binbbl |>
   left_join(matched_summary, by = "row_id") |>
   select(-row_id)
 
-write_csv(final_matched, "C:/Users/rache/FINALPROJECT/matched_mci_addresses.csv")
+write_csv(final_matched, "matched_mci_addresses.csv")

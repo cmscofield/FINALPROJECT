@@ -17,5 +17,5 @@ The output of this is the file "mci_addresses_w_binbbl.csv".
 ##### Housing Code Violations Data
 Housing Code Violations data is very large. You can download violations via [NYC Open Data's Housing Maintenance Code Violations](https://data.cityofnewyork.us/Housing-Development/Housing-Maintenance-Code-Violations/wvxf-dwi5/about_data) dataset. 
 
-#### Property Address Directory
+##### Property Address Directory
 You can download the Property Address Directory information from [NYC Open Data's Property Address Directory](https://data.cityofnewyork.us/City-Government/Property-Address-Directory/bc8t-ecyu/about_data).

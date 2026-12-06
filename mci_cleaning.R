@@ -10,14 +10,25 @@ library(tidyverse)
 # Each major capital improvement (895 addresses -- includes DE/VO. Only accepted are 746 properties)
 mci_data <-read_csv("major-capital-improvement-cases-master-v2.csv")
 # 800??
-mci_address_bbls <- read_csv("mci_addresses_w_binbbl.csv") %>% 
+coded_mci_address_bbls <- read_csv("mci_addresses_w_binbbl.csv") %>% 
   rename(BBL = '_bbl',
          BIN = '_bin',
          geoLatitude = '_latitude',
          geoLongitude = '_longitude') %>% 
   select(!`_status`) %>% 
   mutate(BBL = as.character(BBL),
-         BIN = as.character(BIN))
+         BIN = as.character(BIN)) %>% 
+  filter(!is.na(`BLDG ADDRESS`)) %>% 
+  filter(BBL != "?")
+manual_mci_address_bbls <- read_csv('matched_mci_addresses.csv') %>% 
+  mutate(BBL = as.character(pad_matched_bbl),
+         BIN = as.character(pad_matched_bin),
+         geoLatitude = "missing",
+         geoLongitude = "missing",
+         `_location` = "manual") %>% 
+  select("BLDG ADDRESS", "_location", "geoLatitude", "geoLongitude", "BIN", "BBL" )
+mci_address_bbls <- rbind(coded_mci_address_bbls, manual_mci_address_bbls) %>% 
+  filter(!str_detect(BIN, fixed(";")))
 #Zip Codes https://github.com/erikgregorywebb/nyc-housing/blob/master/Data/nyc-zip-codes.csv
 zips <- read_csv("nyc-zip-codes.csv") %>% mutate(zip=as.character(ZipCode))
 # Pluto Data for unit counts

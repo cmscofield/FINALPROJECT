@@ -7,7 +7,9 @@
 library(tidyverse)
 
 # Import Data
+# Each major capital improvement (895 addresses -- includes DE/VO. Only accepted are 746 properties)
 mci_data <-read_csv("major-capital-improvement-cases-master-v2.csv")
+# 800??
 mci_address_bbls <- read_csv("mci_addresses_w_binbbl.csv") %>% 
   rename(BBL = '_bbl',
          BIN = '_bin',
@@ -18,7 +20,8 @@ mci_address_bbls <- read_csv("mci_addresses_w_binbbl.csv") %>%
          BIN = as.character(BIN))
 #Zip Codes https://github.com/erikgregorywebb/nyc-housing/blob/master/Data/nyc-zip-codes.csv
 zips <- read_csv("nyc-zip-codes.csv") %>% mutate(zip=as.character(ZipCode))
-
+# Pluto Data for unit counts
+unit_counts <- read_csv("pluto_26v2.csv") %>% mutate(BBL = as.character(bbl)) %>% select(BBL, address, unitstotal, latitude, longitude)
 
 MCI_per_bldg <- mci_data %>% 
   group_by(`BLDG ADDRESS`,`CLOSING DATE`) %>% 
@@ -54,6 +57,13 @@ mci_total_per_boro <- MCI_per_bldg %>%
          boro_average_allow_cost = mean(total_allow_cost, na.rm = T)) %>%  
   select(Borough, boro_total_increases, boro_average_increases, boro_total_allow_cost, boro_average_allow_cost) %>% 
   unique()
+
+# Write out our list of MCI building BBLs: (721)
+Approved_MCI_BBLS <- MCI_per_bldg %>% filter(`CLOSE CODE` != "DE", `CLOSE CODE`!= 'VO') %>% select(`BLDG ADDRESS`, BBL, BIN) %>% unique() %>% 
+  full_join(unit_counts, by = 'BBL')
+DENIED_MCI_BBLS <- MCI_per_bldg %>% filter(`CLOSE CODE` == "DE" | `CLOSE CODE` == 'VO') %>% select(`BLDG ADDRESS`, BBL, BIN) %>% unique()
+
+
 
 #### What are the most common MCIs per boro that are filed, approved? ====
 

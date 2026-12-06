@@ -34,9 +34,12 @@ zips <- read_csv("nyc-zip-codes.csv") %>% mutate(zip=as.character(ZipCode))
 # Pluto Data for unit counts
 unit_counts <- read_csv("pluto_26v2.csv") %>% mutate(BBL = as.character(bbl)) %>% select(BBL, address, unitstotal, latitude, longitude)
 
-MCI_per_bldg <- mci_data %>% 
+MCI_MAIN_FULL <- full_join(mci_data, mci_address_bbls)
+
+
+MCI_per_bldg <- MCI_MAIN_FULL %>% 
   group_by(`BLDG ADDRESS`,`CLOSING DATE`) %>% 
-  select(`BLDG ADDRESS`, `CLOSE CODE`, `MONTHLY MCI INCR PER ROOM`, `ALLOW COST`, `CLOSING DATE`) %>% 
+  select(`BLDG ADDRESS`, `CLOSE CODE`, `MONTHLY MCI INCR PER ROOM`, `ALLOW COST`, `CLOSING DATE`, BBL, BIN) %>% 
   # I filter out NA values in the sums below because sometimes a building requests several improvements, and some are denied and some are approved; we want to get the amount that was allowed, even if one repair will be listed as NA bc it was DE
   mutate(total_monthly_increase = sum(`MONTHLY MCI INCR PER ROOM`, na.rm = T),
          allowcost_num = as.numeric(`ALLOW COST`, na.rm = T),
@@ -46,9 +49,9 @@ MCI_per_bldg <- mci_data %>%
   merge(zips, by = "zip", all=TRUE) %>% 
   # Remove neighborhoods outside of the city limits (Yonkers, Long beach, etc),
   # Remove extra rows from the zips file (i.e. a zip code that just didnt have any MCIs)
-  filter(!is.na(ZipCode), !is.na(`BLDG ADDRESS`)) %>% 
-  #Add in the BBL/latlong info for next steps
-  merge(mci_address_bbls)
+  filter(!is.na(ZipCode)) %>% 
+  filter(!is.na(`BLDG ADDRESS`))
+
 
 #write_csv(MCI_per_bldg, "MCI_per_bldg_SCRATCH.csv")
 
@@ -69,9 +72,9 @@ mci_total_per_boro <- MCI_per_bldg %>%
   select(Borough, boro_total_increases, boro_average_increases, boro_total_allow_cost, boro_average_allow_cost) %>% 
   unique()
 
-# Write out our list of MCI building BBLs: (721)
-Approved_MCI_BBLS <- MCI_per_bldg %>% filter(`CLOSE CODE` != "DE", `CLOSE CODE`!= 'VO') %>% select(`BLDG ADDRESS`, BBL, BIN) %>% unique() %>% 
-  full_join(unit_counts, by = 'BBL')
+# Write out our list of MCI building BBLs: (721 ---> 718?)
+Approved_MCI_BBLS <- MCI_per_bldg %>% filter(`CLOSE CODE` != "DE", `CLOSE CODE`!= 'VO') %>% 
+  select(`BLDG ADDRESS`, BBL, BIN) %>% unique()
 DENIED_MCI_BBLS <- MCI_per_bldg %>% filter(`CLOSE CODE` == "DE" | `CLOSE CODE` == 'VO') %>% select(`BLDG ADDRESS`, BBL, BIN) %>% unique()
 
 

@@ -36,6 +36,7 @@ mci_hcvs <- HCV_raw %>%
 
 # First, get cleaned one row per bldg per close date from MCIs, and ONLY granted MCIs
 MCI_approved_unique <- MCI_per_bldg %>% filter(`CLOSE CODE` != "DE", `CLOSE CODE` != "VO") %>% select(!c(`ALLOW COST`,`MONTHLY MCI INCR PER ROOM`,allowcost_num)) %>% unique()
+  
 # Summ Stat: How many buildings have more than one MCI app? There are 99 buildings that have more than 2 applications over different dates
 print(MCI_approved_unique %>% count(`BLDG ADDRESS`) %>% filter(n>1))
 
@@ -50,14 +51,16 @@ mci_with_open_viol <- mci_hcvs %>% merge(MCI_approved_unique %>% mutate(`CLOSING
 
 # List of buildings with an MCI closing while a Class C was open (total and by rate per unit):
 list_of_builds_ClassC <- mci_with_open_viol %>% 
-  group_by(`_location`, `CLOSING DATE`) %>% 
+  group_by(`BLDG ADDRESS`, `CLOSING DATE`) %>% 
   mutate(n_viol = n(),
          n_viol_perunit = n_viol/unitstotal) %>% 
-  select(`_location`, `CLOSING DATE`, n_viol, n_viol_perunit, unitstotal, BBL, BIN) %>% 
+  select(`BLDG ADDRESS`, `CLOSING DATE`, n_viol, n_viol_perunit, unitstotal, BBL, BIN) %>% 
   unique()
 
 
 #### RQ 2: How does Class C incidence compare before and after the MCI?
+# Sometimes, there are buildings with more than one MCI application. In this case, we compare violations pre/post the FIRST approved MCI only.
+mci_first_only <- MCI_approved_unique %>% arrange(`CLOSING DATE`) %>% distinct(`BLDG ADDRESS`, .keep_all = T)
 
 # We'll construct a balanced panel covering each building
 # Because there's 99 buildings with multiple MCI apps, we first look at buildings with only 1 app, and then incorporate the multiple-MCIs, counting only the first.
@@ -68,11 +71,8 @@ count_c_viols_year <- HCV_raw %>% filter(Class=="C") %>%
          inspectionyear = year(InspectionDate),
          inspectionmonth = month(InspectionDate),
          inspectionYM = inspectionyear*100 + inspectionmonth) %>% 
-  inner_join(unit_counts, by = "BBL") %>% 
   group_by(BBL, BIN, inspectionYM) %>% 
-  summarise(
-    n_violations = n(),
-    n_viol_per_unit = n_violations/unitstotal) %>% 
+  summarise(n_violations = n()) %>% 
   ungroup()
 
 panel_mcis <- panel_data(count_c_viols_year, id = BBL, wave = inspectionYM) %>%
@@ -81,12 +81,13 @@ panel_mcis <- panel_data(count_c_viols_year, id = BBL, wave = inspectionYM) %>%
   group_by(BBL) %>% 
   fill(`BIN`, .direction = 'downup') %>%
   mutate(across(where(is.numeric), ~ replace_na(., 0))) %>% 
-  pivot_wider(names_from = inspectionYM, values_from = n_violations)
+  pivot_wider(names_from = inspectionYM, values_from = n_violations) %>% 
+  inner_join(unit_counts, by = "BBL")
 
-# Now, taking this wide panel and merging it into the dataframe of our MCI buildings with aggregated to a row per buildng and per closing date. (not at the individual repair level)
-mcis_violations_wide <- MCI_approved_unique %>% 
+# Now, taking this wide panel and merging it into the dataframe of our MCI buildings with aggregated to a row per building and per closing date. (not at the individual repair level)
+mcis_violations_wide <- mci_first_only %>% 
   full_join(panel_mcis, by = c("BBL", "BIN")) %>% 
-  filter(!is.na(`BLDG ADDRESS`)) %>%  # When we merged, we got 123 rows with BBLs but no Address. These were all BBLs of buildings that were denied MCIS so we filter them out.
+  #filter(!is.na(`BLDG ADDRESS`)) %>%  # When we merged, we got 123 rows with BBLs but no Address. These were all BBLs of buildings that were denied MCIS so we filter them out.
   mutate(across(where(is.numeric), ~ replace_na(., 0))) %>% 
   mutate(MCI_Closing_Date = as.Date(`CLOSING DATE`, format = "%m/%d/%Y"),
          MCI_Close_Year = year(MCI_Closing_Date),
@@ -124,16 +125,24 @@ pre_post_summary <- mcis_violations_wide %>%
     # Change in monthly violation rate (negative = improvement / fewer violations)
     rate_diff = viols_per_month_after - viols_per_month_before,
     .groups = "drop"
+    
   )
 
 # 3. Join the summary columns back to your original MCI metadata
 mci_results <- mcis_violations_wide %>%
   select(-matches("^[0-9]{6}$")) %>% # Drop the 107 monthly columns for a clean output table
-  left_join(pre_post_summary, by = "mci_row_id")
+  left_join(pre_post_summary, by = "mci_row_id") %>% 
+  mutate(
+    # Normalize to PERUNIT monthly violation rates
+    viols_per_month_before_PERUNIT = (viols_before/unitstotal) / (months_before/unitstotal),
+    viols_per_month_after_PERUNIT  = (viols_after/unitstotal) / (months_after/unitstotal),
+    rate_diff_PERUNIT = viols_per_month_after_PERUNIT - viols_per_month_before_PERUNIT
+  )
 
+# Just raw Class C viols
 summary(mci_results$rate_diff)
+# Normalized to building's unit count.
+summary(mci_results$rate_diff_PERUNIT)
 
-### @ CMS: implement the first MCI only decision
-### @ CMS: normalize by unit count.
 
 

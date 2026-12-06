@@ -7,9 +7,12 @@
 library(tidyverse)
 
 # Import Data
-# Each major capital improvement (895 addresses -- includes DE/VO. Only accepted are 746 properties)
+# Each major capital improvement (from HCR)
 mci_data <-read_csv("major-capital-improvement-cases-master-v2.csv")
-# 800??
+cat(sprintf("MCI Data contains %d unique addresses, including denied and voided. There are %d properties with accepted MCIs. In these counts, there's also 58 from outside of the five boroughs.", 
+      (mci_data %>% select(`BLDG ADDRESS`) %>% unique() %>% count())$n, 
+      (mci_data %>% filter(`CLOSE CODE` != "DE", `CLOSE CODE`!= 'VO') %>% select(`BLDG ADDRESS`) %>% unique() %>% count())$n))
+# Coding the BBLs and BINs for each MCI                           
 coded_mci_address_bbls <- read_csv("mci_addresses_w_binbbl.csv") %>% 
   rename(BBL = '_bbl',
          BIN = '_bin',
@@ -29,13 +32,23 @@ manual_mci_address_bbls <- read_csv('matched_mci_addresses.csv') %>%
   select("BLDG ADDRESS", "_location", "geoLatitude", "geoLongitude", "BIN", "BBL" )
 mci_address_bbls <- rbind(coded_mci_address_bbls, manual_mci_address_bbls) %>% 
   filter(!str_detect(BIN, fixed(";")))
-#Zip Codes https://github.com/erikgregorywebb/nyc-housing/blob/master/Data/nyc-zip-codes.csv
+cat(sprintf("Geocoding our data gives us %d unique properties.", 
+            (mci_address_bbls %>% select(`BLDG ADDRESS`) %>% unique() %>% count())$n))
+
+
+#Zip Codes from https://github.com/erikgregorywebb/nyc-housing/blob/master/Data/nyc-zip-codes.csv
 zips <- read_csv("nyc-zip-codes.csv") %>% mutate(zip=as.character(ZipCode))
+
 # Pluto Data for unit counts
 unit_counts <- read_csv("pluto_26v2.csv") %>% mutate(BBL = as.character(bbl)) %>% select(BBL, address, unitstotal, latitude, longitude)
 
-MCI_MAIN_FULL <- full_join(mci_data, mci_address_bbls)
-
+# We'll make a main dataframe of MCIs from HCR with their BBL and BIN numbers.
+# This contains every requested repair, its date, address, bbl, bin, and lat/long -- it is NOT aggregated to the building level
+MCI_MAIN_FULL <- full_join(mci_data, mci_address_bbls, relationship = 'many-to-many') %>% inner_join(unit_counts, by = join_by("BBL"))
+cat(sprintf(
+  "There are %d unique buildings in this main dataset.",
+  MCI_MAIN_FULL %>% select(`BLDG ADDRESS`) %>% distinct() %>% nrow()
+))
 
 MCI_per_bldg <- MCI_MAIN_FULL %>% 
   group_by(`BLDG ADDRESS`,`CLOSING DATE`) %>% 

@@ -7,9 +7,8 @@ library (stringr)
 missing_mci_addresses_w_binbbl <- read_csv("mci_addresses_w_binbbl.csv") |> 
   filter(`_status` == "Failed") |> #this has 29 rows - consistent with the "Rachel to Check" sheet 
   filter(!is.na(`BLDG ADDRESS`)) |> # Drops the 29th row where BLDG ADDRESS is NA
-  mutate(row_id = row_number() # Split "445 TO 465 WEST ST, NEW YORK, NY 10014" into 3 parts by comma
+  mutate(row_id = row_number() 
   )
-
 
 #read in Property address directory file downloaded from https://data.cityofnewyork.us/City-Government/Property-Address-Directory/bc8t-ecyu/about_data
 PAD <- read_csv(
@@ -143,4 +142,4 @@ final_matched <- missing_mci_addresses_w_binbbl |>
   left_join(matched_summary, by = "row_id") |>
   select(-row_id)
 
-write_csv(final_matched, "matched_mci_addresses.csv")
+write_csv(final_matched, "matched_mci_addresses.csv") 

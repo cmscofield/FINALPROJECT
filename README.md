@@ -18,4 +18,8 @@ The output of this is the file "mci_addresses_w_binbbl.csv".
 Housing Code Violations data is very large. You can download violations via [NYC Open Data's Housing Maintenance Code Violations](https://data.cityofnewyork.us/Housing-Development/Housing-Maintenance-Code-Violations/wvxf-dwi5/about_data) dataset. 
 
 ##### Property Address Directory
-You can download the Property Address Directory information from [NYC Open Data's Property Address Directory](https://data.cityofnewyork.us/City-Government/Property-Address-Directory/bc8t-ecyu/about_data).
+The Most recent Release of Property Address Data is version 26D, released in November 2026, which was used in our analysis. All PAD files can be downloaded from [NYC Open Data's Property Address Directory](https://data.cityofnewyork.us/City-Government/Property-Address-Directory/bc8t-ecyu/about_data).
+
+##### NYC Primary Land Use Tax Lot Output (PLUTO) Data
+The most recent PLUTO release is version 26v2, which was used in our analysis. All PLUTO and MapPLUTO files can be downloaded from the Department of City Planning [here](https://www.nyc.gov/content/planning/pages/resources/datasets/mappluto-pluto-change).
+

@@ -134,8 +134,8 @@ mci_results <- mcis_violations_wide %>%
   left_join(pre_post_summary, by = "mci_row_id") %>% 
   mutate(
     # Normalize to PERUNIT monthly violation rates
-    viols_per_month_before_PERUNIT = (viols_before/unitstotal) / (months_before/unitstotal),
-    viols_per_month_after_PERUNIT  = (viols_after/unitstotal) / (months_after/unitstotal),
+    viols_per_month_before_PERUNIT = (viols_before/unitstotal) / (months_before),
+    viols_per_month_after_PERUNIT  = (viols_after/unitstotal) / (months_after),
     rate_diff_PERUNIT = viols_per_month_after_PERUNIT - viols_per_month_before_PERUNIT
   )
 

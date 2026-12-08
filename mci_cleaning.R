@@ -68,7 +68,7 @@ MCI_per_bldg <- MCI_MAIN_FULL %>%
 
 #write_csv(MCI_per_bldg, "MCI_per_bldg_SCRATCH.csv")
 
-#### Where are MCIs most prevalent in NYC? (By boro, and status) ====
+#### Where are MCIs most prevalent in NYC? (By boro, approved only) ====
 mci_total_per_boro <- MCI_per_bldg %>% 
   # We want the total allowed mci improvement and total rent increase for each building and each closing date (some buildings have multiple mci apps on diff dates, we want to capture this)
   group_by(`BLDG ADDRESS`, `CLOSING DATE`) %>% 
@@ -206,10 +206,16 @@ mci_by_cat <- mci_data |>
   group_by(Borough) %>% 
   select(`MCI ITEM`, repair_category, `DOCKET NO`, `CLOSING DATE`, `CLOSE CODE`, Borough)
 
+# Counts frequency of MCI Repair category in both denied/approved applications
 category_counts <- mci_by_cat %>%
   filter(!is.na(repair_category), !is.na(Borough)) %>% # Remove empty/NA rows
   count(Borough, repair_category, sort = TRUE)
 
+# Counts frequency of MCI Repair category in ONLY approved applications
+APPROVED_category_counts <- mci_by_cat %>%
+  filter(`CLOSE CODE` != "DE", `CLOSE CODE` != "VO") %>% 
+  filter(!is.na(repair_category), !is.na(Borough)) %>% # Remove empty/NA rows
+  count(Borough, repair_category, sort = TRUE)
 
 
 

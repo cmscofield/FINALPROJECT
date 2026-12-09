@@ -76,17 +76,19 @@ count_c_viols_year <- HCV_raw %>% filter(Class=="C") %>%
   group_by(BBL, BIN, inspectionYM) %>% 
   summarise(n_violations = n()) %>% 
   ungroup() %>% 
+  # Define a unique identifier of cat(BBL, BIN) so that the panelization next works better
   mutate(BBLBIN = paste0(BBL, "-", BIN))
 
 panel_mcis <- panel_data(count_c_viols_year, id = BBLBIN, wave = inspectionYM) %>% 
   ungroup() %>% 
-  complete(BBLBIN, inspectionYM) %>% 
+  complete(BBLBIN, inspectionYM) %>% #Completing using our unique identifier (this fixed an issue of a bunch of NAs being improperly produced when we pivoted wider in L89)
   group_by(BBLBIN) %>% 
   fill(`BIN`, .direction = 'downup') %>%
   fill(`BBL`, .direction = 'downup') %>% 
   mutate(n_violations = if_else(is.na(n_violations), 0, n_violations)) %>% 
   pivot_wider(names_from = inspectionYM, values_from = n_violations) %>% 
-  inner_join(unit_counts, by = "BBL")
+  inner_join(unit_counts, by = "BBL") # If a building doesn't have any violations, it won't appear in this panel. It comes back into the mix to show zero obs later. This also means that buildings without violations don't get matched to their unit counts.
+
 
 # Now, taking this wide panel and merging it into the dataframe of our MCI buildings with aggregated to a row per building and per closing date. (not at the individual repair level)
 mcis_violations_wide <- mci_first_only %>% 
@@ -150,6 +152,8 @@ summary(mci_results$rate_diff_PERUNIT)
 
 # Double check that buildings with 0 violations before/after truly have no violations (and it's not a matching issue). 
 zero_viols <- mci_results %>% filter(viols_before == 0 & viols_after == 0) %>% 
-  select(`BLDG ADDRESS`, BBL, BIN, viols_before, viols_after, rate_diff) %>% 
+  select(`BLDG ADDRESS`, BBL, BIN, viols_before, viols_after, rate_diff, unitstotal, rate_diff_PERUNIT) %>% 
   mutate(is_in_hcv = (BBL %in% (HCV_raw %>% filter(Class == "C") %>% select(BBL))))
-# Yes ! Bless.
+# Yes ! Bless. These are the same 75 values for which we hae NaN in the per unit rate diff. 
+# Because we add unit counts to the buildings with violations, the buildings with no violations never get matched a unit count, so are assigned unitstotal=0, leading to the NaN. 
+# If we want, we can make their per unit rate_diff = 0 

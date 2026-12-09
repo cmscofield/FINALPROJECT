@@ -5,7 +5,6 @@
 # Second, we build a balanced panel at +/- 5 years from close date to compare the incidence of violations before and after the MCI
 
 ####        =====
-library(tidyverse)
 library(lubridate)
 library(panelr)
 
@@ -21,10 +20,11 @@ HCV_raw <- rbind(HCV_raw, HCV_older)
 #### RQ 1: Are there any instances of open violations when an MCI was granted? ====
 
 # Filter violations data for only the BBLs in our MCI data (here, including A|B|C violations)
-# @CMS **** Remember to rerun this once we have all the MCI BBLs coded *****
-# Since MCI data has some that give us an address range rather than individual building, we should use the tax lot (BBL) though ideally we'd be using BIN (but we dont get BINs from HCR's MCI data)
+# Merging by both bbl and bin to avoid instances of a singular building matching to the entire tax lot (like Peter Cooper Village)
 mci_hcvs <- HCV_raw %>% 
   filter(BBL %in% Approved_MCI_BBLS$BBL) %>% 
+  # Some BBLs have multiple BINs; there's specific ones we want.
+  filter(BIN %in% Approved_MCI_BINS$BIN) %>% 
   mutate(insp_date = mdy(InspectionDate),
          cert_date = mdy(CertifiedDate),
          status_date = mdy(CurrentStatusDate),
@@ -34,27 +34,29 @@ mci_hcvs <- HCV_raw %>%
            !is.na(cert_date) ~ cert_date,
            TRUE ~ status_date))
 
+
 # First, get cleaned one row per bldg per close date from MCIs, and ONLY granted MCIs
 MCI_approved_unique <- MCI_per_bldg %>% filter(`CLOSE CODE` != "DE", `CLOSE CODE` != "VO") %>% select(!c(`ALLOW COST`,`MONTHLY MCI INCR PER ROOM`,allowcost_num)) %>% unique()
   
-# Summ Stat: How many buildings have more than one MCI app? There are 99 buildings that have more than 2 applications over different dates
+# Summ Stat: How many buildings have more than one MCI app? There are 80 buildings that have more than 2 applications over different dates
 print(MCI_approved_unique %>% count(`BLDG ADDRESS`) %>% filter(n>1))
 
 # Now, we find instances where the MCI was approved while the violation was open : 
 # This looks like Violation Inspection Date < MCI Close Date < Viol end date, merging in MCIs (wide)
-# Merging by both bbl and bin to avoid instances of a singular building matching to the entire tax lot (like Peter Cooper Village)
 # Adding in unit counts to normalize to violations per unit
-mci_with_open_viol <- mci_hcvs %>% merge(MCI_approved_unique %>% mutate(`CLOSING DATE`=mdy(`CLOSING DATE`)), by = c("BBL", "BIN")) %>% 
+# (We have to add `MCI_approved_unique` here to get MCI characteristics; right now, `mci_hcvs` only has violations data)
+mci_with_open_viol <- mci_hcvs %>% merge(MCI_approved_unique %>% mutate(`CLOSING DATE`=mdy(`CLOSING DATE`)), by = c("BBL")) %>% 
   filter(`CLOSING DATE` < viol_end_date & `CLOSING DATE` > insp_date) %>% 
   filter(Class == "C") %>% 
   inner_join(unit_counts, by = "BBL")
+
 
 # List of buildings with an MCI closing while a Class C was open (total and by rate per unit):
 list_of_builds_ClassC <- mci_with_open_viol %>% 
   group_by(`BLDG ADDRESS`, `CLOSING DATE`) %>% 
   mutate(n_viol = n(),
          n_viol_perunit = n_viol/unitstotal) %>% 
-  select(`BLDG ADDRESS`, `CLOSING DATE`, n_viol, n_viol_perunit, unitstotal, BBL, BIN) %>% 
+  select(`BLDG ADDRESS`, `CLOSING DATE`, n_viol, n_viol_perunit, unitstotal, BBL) %>% 
   unique()
 
 
@@ -63,7 +65,7 @@ list_of_builds_ClassC <- mci_with_open_viol %>%
 mci_first_only <- MCI_approved_unique %>% arrange(`CLOSING DATE`) %>% distinct(`BLDG ADDRESS`, .keep_all = T)
 
 # We'll construct a balanced panel covering each building
-# Because there's 99 buildings with multiple MCI apps, we first look at buildings with only 1 app, and then incorporate the multiple-MCIs, counting only the first.
+# Though there's 80 buildings with multiple MCI apps, we're counting only the first. Future work could look more closely at these 80 buildings.
 count_c_viols_year <- HCV_raw %>% filter(Class=="C") %>% 
   filter(BBL %in% Approved_MCI_BBLS$BBL) %>% 
   filter(BIN %in% Approved_MCI_BBLS$BIN) %>% 

@@ -4,14 +4,13 @@
 # We use the dataframe "MCI_per_bldg" in the script "mci_hcv_merge.R"
 ####        =====
 
-library(tidyverse)
-
 # Import Data
 # Each major capital improvement (from HCR)
 mci_data <-read_csv("major-capital-improvement-cases-master-v2.csv")
 cat(sprintf("MCI Data contains %d unique addresses, including denied and voided. There are %d properties with accepted MCIs. In these counts, there's also 58 from outside of the five boroughs.", 
       (mci_data %>% select(`BLDG ADDRESS`) %>% unique() %>% count())$n, 
-      (mci_data %>% filter(`CLOSE CODE` != "DE", `CLOSE CODE`!= 'VO') %>% select(`BLDG ADDRESS`) %>% unique() %>% count())$n))
+      (mci_data %>% mutate(zip = str_sub(`BLDG ADDRESS`, -5)) %>%   merge(zips, by = "zip", all=TRUE) %>% filter(!is.na(ZipCode)) %>% filter(!is.na(`BLDG ADDRESS`)) %>% filter(`CLOSE CODE` != "DE") %>% filter(`CLOSE CODE` != "VO") %>% select(`BLDG ADDRESS`) %>% unique() %>% count())$n))
+
 # Coding the BBLs and BINs for each MCI                           
 coded_mci_address_bbls <- read_csv("mci_addresses_w_binbbl.csv") %>% 
   rename(BBL = '_bbl',
@@ -29,12 +28,19 @@ manual_mci_address_bbls <- read_csv('matched_mci_addresses.csv') %>%
          geoLatitude = "missing",
          geoLongitude = "missing",
          `_location` = "manual") %>% 
-  select("BLDG ADDRESS", "_location", "geoLatitude", "geoLongitude", "BIN", "BBL" )
-mci_address_bbls <- rbind(coded_mci_address_bbls, manual_mci_address_bbls) %>% 
-  filter(!str_detect(BIN, fixed(";")))
+  select("BLDG ADDRESS", "_location", "geoLatitude", "geoLongitude", "BIN", "BBL" ) %>% 
+  # TwoManual Entries 
+  mutate(BBL = if_else(`BLDG ADDRESS` == "17-26 MADISON ST, FLUSHING, NY 11385", "4034600023", BBL),
+         BBL = if_else(`BLDG ADDRESS` == "20-31 GATES AVE, RIDGEWOOD, NY 11385", "4034850067", BBL),
+         
+         BIN = if_else(`BLDG ADDRESS` == "17-26 MADISON ST, FLUSHING, NY 11385", "4082703", BIN),
+         BIN = if_else(`BLDG ADDRESS` == "20-31 GATES AVE, RIDGEWOOD, NY 11385", "4083423", BIN))
+  
+    
+mci_address_bbls <- rbind(coded_mci_address_bbls, manual_mci_address_bbls) 
+
 cat(sprintf("Geocoding our data gives us %d unique properties.", 
             (mci_address_bbls %>% select(`BLDG ADDRESS`) %>% unique() %>% count())$n))
-
 
 #Zip Codes from https://github.com/erikgregorywebb/nyc-housing/blob/master/Data/nyc-zip-codes.csv
 zips <- read_csv("nyc-zip-codes.csv") %>% mutate(zip=as.character(ZipCode))
@@ -44,6 +50,7 @@ unit_counts <- read_csv("pluto_26v2.csv") %>% mutate(BBL = as.character(bbl)) %>
 
 # We'll make a main dataframe of MCIs from HCR with their BBL and BIN numbers.
 # This contains every requested repair, its date, address, bbl, bin, and lat/long -- it is NOT aggregated to the building level
+# Also includes the weird BIN'ed 75 RD, West 97 St, and 84 Drive.
 MCI_MAIN_FULL <- full_join(mci_data, mci_address_bbls, relationship = 'many-to-many') %>% inner_join(unit_counts, by = join_by("BBL"))
 cat(sprintf(
   "There are %d unique buildings in this main dataset.",
@@ -86,10 +93,19 @@ mci_total_per_boro <- MCI_per_bldg %>%
   unique()
 
 # Write out our list of MCI building BBLs: (721 ---> 718?)
+# Contains the weird BIN'ed: 75th RD, WEST 97, and 84th ST
 Approved_MCI_BBLS <- MCI_per_bldg %>% filter(`CLOSE CODE` != "DE", `CLOSE CODE`!= 'VO') %>% 
   select(`BLDG ADDRESS`, BBL, BIN) %>% unique()
+# Since sometimes one bbl has many bins, we select the specific bins we'd like to use when filtering. 
+Approved_MCI_BINS <- Approved_MCI_BBLS %>% 
+  # Take out the existing entries for these two so that we can add individual rows of their multiple BINs.
+  filter(BBL != "4067040001") %>%  # 75th RD
+  filter(BBL != "4097450022") %>%  # 84th DRIVE
+  select(BIN) %>% 
+  rbind(data.frame(BIN = c("4448166", "4451536", # 150-41 TO 150-47 75TH RD, FLUSHING, NY 11367
+                           "4208703", "4451814", "4451815" # 151-02 TO 151-10 84TH DR, JAMAICA, NY 11432 
+              )))
 DENIED_MCI_BBLS <- MCI_per_bldg %>% filter(`CLOSE CODE` == "DE" | `CLOSE CODE` == 'VO') %>% select(`BLDG ADDRESS`, BBL, BIN) %>% unique()
-
 
 
 #### What are the most common MCIs per boro that are filed, approved? ====

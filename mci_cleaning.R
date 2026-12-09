@@ -56,6 +56,12 @@ cat(sprintf(
   "There are %d unique buildings in this main dataset.",
   MCI_MAIN_FULL %>% select(`BLDG ADDRESS`) %>% distinct() %>% nrow()
 ))
+#MCI_MAIN_FULL has 867 unique buildings, but the mci_address_bbls had 869 buildings. 
+#This identifies the two duplicates in the mci_address_bbls
+dupes_by_address <- mci_address_bbls %>%
+  group_by(`BLDG ADDRESS`) %>%
+  filter(n() > 1) %>%
+  arrange(`BLDG ADDRESS`)
 
 MCI_per_bldg <- MCI_MAIN_FULL %>% 
   group_by(`BLDG ADDRESS`,`CLOSING DATE`) %>% 
@@ -211,12 +217,14 @@ clean_repair_cat |>
     .groups = "drop") |>
   print(n = 25)
 
-#Join the clean categories to the mci_data
-mci_by_cat <- mci_data |> 
+#Join the clean categories to the mci_data 
+#Changed mutate to identify 5-digit ZIP code from the end of each BLDG ADDRESS (accounts for leading white space or trailing hyphen and four digits). This resolves 67 Zips that were not matching to the mci_by_cat zips. 
+mci_by_cat <- MCI_MAIN_FULL |> 
   left_join(
     clean_repair_cat,
     by = "MCI ITEM") %>% 
-  mutate(zip = str_sub(`BLDG ADDRESS`, -5)) %>% 
+  mutate(zip = str_extract(`BLDG ADDRESS`, "\\b\\d{5}(?=-\\d{4}\\s*$|\\s*$)")) %>% 
+  inner_join(zips, by = "zip") %>%
   # Add Zip codes, neighborhood names, and boroughs
   merge(zips, by = "zip", all=TRUE) %>% 
   group_by(Borough) %>% 
@@ -224,8 +232,6 @@ mci_by_cat <- mci_data |>
 
 # Counts frequency of MCI Repair category in both denied/approved applications
 category_counts <- mci_by_cat |> 
-  filter(!is.na(repair_category), !is.na(Borough)) %>% # Remove empty/NA rows
-  #count(Borough, repair_category, sort = TRUE) #Old code to count the category. Changed to calculate costs per category
   mutate (`ALLOW COST` = as.numeric(`ALLOW COST`)) |> 
   group_by(Borough, repair_category) |> 
   summarize (
@@ -239,8 +245,6 @@ category_counts <- mci_by_cat |>
 # Counts frequency of MCI Repair category in ONLY approved applications
 APPROVED_category_counts <- mci_by_cat %>%
   filter(`CLOSE CODE` != "DE", `CLOSE CODE` != "VO") %>% 
-  filter(!is.na(repair_category), !is.na(Borough)) %>% # Remove empty/NA rows
-  #count(Borough, repair_category, sort = TRUE)
   mutate (`ALLOW COST` = as.numeric(`ALLOW COST`)) |> 
   group_by(Borough, repair_category) |> 
   summarize (

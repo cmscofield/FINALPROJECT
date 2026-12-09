@@ -195,7 +195,7 @@ clean_repair_cat |>
     .groups = "drop") |>
   print(n = 25)
 
-#Join the clean categories to the mci_data
+#Join the clean categories to the mci_data #RLB COME BACK TO THIS - # of OBS INCREASED FROM MCI_data
 mci_by_cat <- mci_data |> 
   left_join(
     clean_repair_cat,

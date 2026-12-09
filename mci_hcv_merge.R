@@ -75,14 +75,16 @@ count_c_viols_year <- HCV_raw %>% filter(Class=="C") %>%
          inspectionYM = inspectionyear*100 + inspectionmonth) %>% 
   group_by(BBL, BIN, inspectionYM) %>% 
   summarise(n_violations = n()) %>% 
-  ungroup()
-
-panel_mcis <- panel_data(count_c_viols_year, id = BBL, wave = inspectionYM) %>%
   ungroup() %>% 
-  complete(BBL, inspectionYM) %>% 
-  group_by(BBL) %>% 
+  mutate(BBLBIN = paste0(BBL, "-", BIN))
+
+panel_mcis <- panel_data(count_c_viols_year, id = BBLBIN, wave = inspectionYM) %>% 
+  ungroup() %>% 
+  complete(BBLBIN, inspectionYM) %>% 
+  group_by(BBLBIN) %>% 
   fill(`BIN`, .direction = 'downup') %>%
-  mutate(across(where(is.numeric), ~ replace_na(., 0))) %>% 
+  fill(`BBL`, .direction = 'downup') %>% 
+  mutate(n_violations = if_else(is.na(n_violations), 0, n_violations)) %>% 
   pivot_wider(names_from = inspectionYM, values_from = n_violations) %>% 
   inner_join(unit_counts, by = "BBL")
 
@@ -146,5 +148,8 @@ summary(mci_results$rate_diff)
 # Normalized to building's unit count.
 summary(mci_results$rate_diff_PERUNIT)
 
-
-
+# Double check that buildings with 0 violations before/after truly have no violations (and it's not a matching issue). 
+zero_viols <- mci_results %>% filter(viols_before == 0 & viols_after == 0) %>% 
+  select(`BLDG ADDRESS`, BBL, BIN, viols_before, viols_after, rate_diff) %>% 
+  mutate(is_in_hcv = (BBL %in% (HCV_raw %>% filter(Class == "C") %>% select(BBL))))
+# Yes ! Bless.

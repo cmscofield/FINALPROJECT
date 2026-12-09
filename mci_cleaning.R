@@ -3,7 +3,8 @@
 # claim amount per borough and categorizes types of MCI repairs 
 # We use the dataframe "MCI_per_bldg" in the script "mci_hcv_merge.R"
 ####        =====
-
+#Zip Codes from https://github.com/erikgregorywebb/nyc-housing/blob/master/Data/nyc-zip-codes.csv
+zips <- read_csv("nyc-zip-codes.csv") %>% mutate(zip=as.character(ZipCode))
 # Import Data
 # Each major capital improvement (from HCR)
 mci_data <-read_csv("major-capital-improvement-cases-master-v2.csv")
@@ -41,9 +42,6 @@ mci_address_bbls <- rbind(coded_mci_address_bbls, manual_mci_address_bbls)
 
 cat(sprintf("Geocoding our data gives us %d unique properties.", 
             (mci_address_bbls %>% select(`BLDG ADDRESS`) %>% unique() %>% count())$n))
-
-#Zip Codes from https://github.com/erikgregorywebb/nyc-housing/blob/master/Data/nyc-zip-codes.csv
-zips <- read_csv("nyc-zip-codes.csv") %>% mutate(zip=as.character(ZipCode))
 
 # Pluto Data for unit counts
 unit_counts <- read_csv("pluto_26v2.csv") %>% mutate(BBL = as.character(bbl)) %>% select(BBL, address, unitstotal, latitude, longitude)

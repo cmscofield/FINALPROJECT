@@ -220,18 +220,36 @@ mci_by_cat <- mci_data |>
   # Add Zip codes, neighborhood names, and boroughs
   merge(zips, by = "zip", all=TRUE) %>% 
   group_by(Borough) %>% 
-  select(`MCI ITEM`, repair_category, `DOCKET NO`, `CLOSING DATE`, `CLOSE CODE`, Borough)
+  select(`MCI ITEM`, repair_category, `DOCKET NO`, `CLOSING DATE`, `CLOSE CODE`, Borough, `MONTHLY MCI INCR PER ROOM`, `CLAIM COST`, `ALLOW COST`)
 
 # Counts frequency of MCI Repair category in both denied/approved applications
-category_counts <- mci_by_cat %>%
+category_counts <- mci_by_cat |> 
   filter(!is.na(repair_category), !is.na(Borough)) %>% # Remove empty/NA rows
-  count(Borough, repair_category, sort = TRUE)
+  #count(Borough, repair_category, sort = TRUE) #Old code to count the category. Changed to calculate costs per category
+  mutate (`ALLOW COST` = as.numeric(`ALLOW COST`)) |> 
+  group_by(Borough, repair_category) |> 
+  summarize (
+    n = n(),
+    avg_claim_cost = mean(`CLAIM COST`, na.rm = TRUE),
+    avg_allow_cost = mean(`ALLOW COST`, na.rm = TRUE),
+    avg_monthly_inc_per_room = mean (`MONTHLY MCI INCR PER ROOM`, na.rm = TRUE),
+    .groups = "drop"
+  )
 
 # Counts frequency of MCI Repair category in ONLY approved applications
 APPROVED_category_counts <- mci_by_cat %>%
   filter(`CLOSE CODE` != "DE", `CLOSE CODE` != "VO") %>% 
   filter(!is.na(repair_category), !is.na(Borough)) %>% # Remove empty/NA rows
-  count(Borough, repair_category, sort = TRUE)
+  #count(Borough, repair_category, sort = TRUE)
+  mutate (`ALLOW COST` = as.numeric(`ALLOW COST`)) |> 
+  group_by(Borough, repair_category) |> 
+  summarize (
+    n = n(),
+    avg_claim_cost = mean(`CLAIM COST`, na.rm = TRUE),
+    avg_allow_cost = mean(`ALLOW COST`, na.rm = TRUE),
+    avg_monthly_inc_per_room = mean(`MONTHLY MCI INCR PER ROOM`, na.rm = TRUE),
+    .groups = "drop"
+  )
 
 
 

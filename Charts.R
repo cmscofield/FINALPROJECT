@@ -1,5 +1,6 @@
 
 library(tidyverse)
+library(scales)
 # Data Question: What are the most common Projects Approved for MCIs? 
 
     # Option - Bar Chart of MCI Applications by Category (Note, category_counts is not yet filtered for approved only)
@@ -212,4 +213,49 @@ avg_cost_by_cat <- mci_by_cat |>
     `Average Monthly Increase / Room` = mean(`MONTHLY MCI INCR PER ROOM`, na.rm = TRUE)
   ) |>
   arrange(desc(`Average Claim Cost`))
+
+
+#### Cristina's random shit to show rachel  ----
+#Data Q: How does the size (dollar amount) of requested repairs compare to the change in violations?
+allow_cost_vs_rate <- ggplot(mci_results) +
+  geom_point(aes(x= rate_diff_PERUNIT, y = total_allow_cost), colour = "steelblue", fill = "steelblue")+
+  labs(
+    x = "Change in Class C Violations (per unit, per month)",
+    y = "Total Repair Cost ($10,000s)",
+    title = "Money spent on MCI Repairs have generally negligible impacts on immediately hazardous violation rates",
+    subtitle = "Change in Class C violations per unit per month versus total repair cost"
+  )+
+  scale_y_continuous(
+    labels = label_number(scale = 1e-4))+
+  theme_minimal()
+print(allow_cost_vs_rate)
+
+#Data Q: How does the size (dollar amount) of allowed rent increases compare to the change in violations?
+monthlyincrease_vs_rate <- ggplot(mci_results) +
+  geom_point(aes(x=rate_diff_PERUNIT, y = total_monthly_increase), colour = "steelblue", fill = "steelblue")+
+  labs(
+    x = "Change in Class C Violations (per unit, per month)",
+    y = "Allowed Monthly Increase",
+    title = "Money money money -biebs",
+    subtitle = "Change in Class C violations per unit per month versus allowable monthly rent increases per room"
+  )+
+  scale_y_continuous(
+    labels = label_number(scale = 1e-4))+
+  theme_minimal()
+print(monthlyincrease_vs_rate)
+
+
+#Data Q: How does the size of MCI approvals change over time
+mci_over_time <- ggplot(mci_results) +
+  geom_point(aes(x= MCI_Closing_Date, y = total_allow_cost), colour = "steelblue", fill = "steelblue")+
+  labs(
+    x = "Change in Class C Violations (per unit, per month)",
+    y = "Allowed Monthly Increase",
+    title = "Money money money -biebs",
+    subtitle = "Change in Class C violations per unit per month versus allowable monthly rent increases per room"
+  )+
+  scale_y_continuous(
+    labels = label_number(scale = 1e-4, suffix = "10000")) +
+  theme_minimal()
+print(mci_over_time)
 

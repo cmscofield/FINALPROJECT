@@ -222,7 +222,7 @@ mci_by_cat <- MCI_MAIN_FULL |>
     clean_repair_cat,
     by = "MCI ITEM") %>% 
   mutate(zip = str_extract(`BLDG ADDRESS`, "\\b\\d{5}(?=-\\d{4}\\s*$|\\s*$)")) %>% 
-  inner_join(zips, by = "zip") %>%
+  # inner_join(zips, by = "zip") %>%
   # Add Zip codes, neighborhood names, and boroughs
   merge(zips, by = "zip", all=TRUE) %>% 
   group_by(Borough) %>% 

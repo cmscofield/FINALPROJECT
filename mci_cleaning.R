@@ -216,17 +216,22 @@ clean_repair_cat |>
   print(n = 25)
 
 #Join the clean categories to the mci_data 
-#Changed mutate to identify 5-digit ZIP code from the end of each BLDG ADDRESS (accounts for leading white space or trailing hyphen and four digits). This resolves 67 Zips that were not matching to the mci_by_cat zips. 
+
 mci_by_cat <- MCI_MAIN_FULL |> 
-  left_join(
-    clean_repair_cat,
-    by = "MCI ITEM") %>% 
-  mutate(zip = str_extract(`BLDG ADDRESS`, "\\b\\d{5}(?=-\\d{4}\\s*$|\\s*$)")) %>% 
-  inner_join(zips, by = "zip") %>%
-  # Add Zip codes, neighborhood names, and boroughs
-  merge(zips, by = "zip", all=TRUE) %>% 
-  group_by(Borough) %>% 
-  select(`MCI ITEM`, repair_category, `DOCKET NO`, `CLOSING DATE`, `CLOSE CODE`, Borough, `MONTHLY MCI INCR PER ROOM`, `CLAIM COST`, `ALLOW COST`)
+  left_join(clean_repair_cat, by = "MCI ITEM") |> 
+  mutate(zip = str_extract(`BLDG ADDRESS`, "\\b\\d{5}(?=-\\d{4}\\s*$|\\s*$)")) |> 
+  left_join(zips, by = "zip") |> 
+  select(
+    `MCI ITEM`, 
+    repair_category, 
+    `DOCKET NO`, 
+    `CLOSING DATE`, 
+    `CLOSE CODE`, 
+    Borough, 
+    `MONTHLY MCI INCR PER ROOM`, 
+    `CLAIM COST`, 
+    `ALLOW COST`
+  )
 
 # Counts frequency of MCI Repair category in both denied/approved applications
 category_counts <- mci_by_cat |> 

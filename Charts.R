@@ -7,7 +7,7 @@ library (janitor)
 
 # Data Question: What are the most common Projects Approved for MCIs? (Chart 1)
 
-  # Bar Chart of top 10 most common Approved MCI Application Categories 
+#### Bar Chart of top 10 most common Approved MCI Application Categories ----
 top_10_MCI_Cat <- APPROVED_category_counts |>
   group_by(repair_category) |>
   summarize(total = sum(n)) |>
@@ -26,41 +26,46 @@ top_10_MCI_Cat |>
 
 write_csv(top_10_MCI_Cat, "DW_top_10_MCI_Cat.csv") #This was used to make a bar chart in Datawrapper
 
-#Data Questions: How much of the cost of work is recovered through MCIs? (Chart 2)
+#Data Question: How much of the cost of work is recovered through MCIs? (Chart 2)
 
-  #Dumbell Chart of claimed vs approved cost
-Avg_MCI_Costs <- MCI_MAIN_FULL |>
-  # 1. Filter for Closing Codes GR and GP
-  filter(`CLOSE CODE` %in% c("GR", "GP")) |>
-  # 2. Convert ALLOW COST from character to numeric
-  mutate(`ALLOW COST` = as.numeric(`ALLOW COST`)) |>
-  # 3. Calculate the average for each metric
-  summarize(
-    `Average Claim Cost` = mean(`CLAIM COST`, na.rm = TRUE),
-    `Average Allow Cost` = mean(`ALLOW COST`, na.rm = TRUE),
-    `Average Monthly MCI Increase / Room` = mean(`MONTHLY MCI INCR PER ROOM`, na.rm = TRUE))
+#### Dumbbell Chart of claimed vs approved cost ----
+# CS Commented out this since it's not used later on, and we're redoing the way we calculate this to get the total per buidling rather than repair -level
+# Avg_MCI_Costs <- MCI_MAIN_FULL |>
+#   # 1. Filter for Closing Codes GR and GP
+#   filter(`CLOSE CODE` %in% c("GR", "GP")) |>
+#   # 2. Convert ALLOW COST from character to numeric
+#   mutate(`ALLOW COST` = as.numeric(`ALLOW COST`)) |>
+#   # 3. Calculate the average for each metric
+#   summarize(
+#     `Average Claim Cost` = mean(`CLAIM COST`, na.rm = TRUE),
+#     `Average Allow Cost` = mean(`ALLOW COST`, na.rm = TRUE),
+#     `Average Monthly MCI Increase / Room` = mean(`MONTHLY MCI INCR PER ROOM`, na.rm = TRUE))
 
-Avg_MCI_costs_boro <- MCI_MAIN_FULL |> 
-  #Sort by borough
-  mutate(
-    Borough = case_match(
-      substr(as.character(BBL), 1, 1),
-      "1" ~ "Manhattan",
-      "2" ~ "Bronx",
-      "3" ~ "Brooklyn",
-      "4" ~ "Queens",
-      "5" ~ "Staten Island",
-      .default = NA_character_)) |> 
-  group_by(Borough) |> 
+# In another life, i would've used mci_results but I need claim cost too and dont want to rewrite the whole thing.
+Avg_MCI_costs_boro <- mci_results |> 
   #Filter for Closing Codes GR and GP
-  filter(`CLOSE CODE` %in% c("GR", "GP")) |>
-  #Convert ALLOW COST from character to numeric
-  mutate(`ALLOW COST` = as.numeric(`ALLOW COST`)) |>
+  # filter(`CLOSE CODE` %in% c("GR", "GP")) |>
+  # group_by(`BLDG ADDRESS`,`CLOSING DATE`) %>% 
+  # mutate(total_monthly_increase = sum(`MONTHLY MCI INCR PER ROOM`, na.rm = T),
+  #        allowcost_num = as.numeric(`ALLOW COST`, na.rm = T),
+  #        total_allow_cost = sum(allowcost_num),
+  #        total_claim_cost = sum(`CLAIM COST`)) %>% 
+  # ungroup() %>% 
+  # mutate(
+  #   Borough = case_match(
+  #     substr(as.character(BBL), 1, 1),
+  #     "1" ~ "Manhattan",
+  #     "2" ~ "Bronx",
+  #     "3" ~ "Brooklyn",
+  #     "4" ~ "Queens",
+  #     "5" ~ "Staten Island",
+  #     .default = NA_character_)) |> 
+  group_by(Borough) |> 
   #Calculate the average for each metric
 summarize(
-  `Average Claim Cost` = mean(`CLAIM COST`, na.rm = TRUE),
-  `Average Allow Cost` = mean(`ALLOW COST`, na.rm = TRUE),
-  `Average Monthly MCI Increase / Room` = mean(`MONTHLY MCI INCR PER ROOM`, na.rm = TRUE))
+  `Average Claim Cost` = mean(total_claim_cost, na.rm = TRUE),
+  `Average Allow Cost` = mean(total_allow_cost, na.rm = TRUE),
+  `Average Monthly MCI Increase / Room` = mean(total_monthly_increase, na.rm = TRUE))
 
   #Graphing Difference between Claimed and Allowed MCI costs 
 Avg_MCI_costs_boro |>
@@ -113,9 +118,8 @@ DW_rent_increase <- Avg_MCI_costs_boro |>
   write_csv("DW_avg_monthly_mci_increase_per_room.csv") #This is used to make a bar chart in datawrapper 
 
   #calculate citywide average approved rent increase - manually add reference line to bar chart
-MCI_per_bldg |> 
-  filter(!`CLOSE CODE` %in% c("DE", "VO")) |> 
-  summarise(citywide_avg = mean(`MONTHLY MCI INCR PER ROOM`, na.rm = TRUE))
+mci_results |> 
+  summarise(citywide_avg = mean(total_monthly_increase, na.rm = TRUE))
 
 # Data Question: Does the rate of serious violations per unit decrease after an MCI? (Map and Chart 4) 
 

@@ -63,11 +63,12 @@ dupes_by_address <- mci_address_bbls %>%
 
 MCI_per_bldg <- MCI_MAIN_FULL %>% 
   group_by(`BLDG ADDRESS`,`CLOSING DATE`) %>% 
-  select(`BLDG ADDRESS`, `CLOSE CODE`, `MONTHLY MCI INCR PER ROOM`, `ALLOW COST`, `CLOSING DATE`, BBL, BIN) %>% 
+  select(`BLDG ADDRESS`, `CLOSE CODE`, `MONTHLY MCI INCR PER ROOM`, `ALLOW COST`, `CLAIM COST`,`CLOSING DATE`, BBL, BIN) %>% 
   # I filter out NA values in the sums below because sometimes a building requests several improvements, and some are denied and some are approved; we want to get the amount that was allowed, even if one repair will be listed as NA bc it was DE
   mutate(total_monthly_increase = sum(`MONTHLY MCI INCR PER ROOM`, na.rm = T),
          allowcost_num = as.numeric(`ALLOW COST`, na.rm = T),
          total_allow_cost = sum(allowcost_num),
+         total_claim_cost = sum(`CLAIM COST`),
          zip = str_sub(`BLDG ADDRESS`, -5)) %>%
   # Add Zip codes, neighborhood names, and boroughs
   merge(zips, by = "zip", all=TRUE) %>% 
@@ -218,17 +219,6 @@ clean_repair_cat |>
 #Join the clean categories to the mci_data 
 
 mci_by_cat <- MCI_MAIN_FULL |> 
-<<<<<<< HEAD
-  left_join(
-    clean_repair_cat,
-    by = "MCI ITEM") %>% 
-  mutate(zip = str_extract(`BLDG ADDRESS`, "\\b\\d{5}(?=-\\d{4}\\s*$|\\s*$)")) %>% 
-  # inner_join(zips, by = "zip") %>%
-  # Add Zip codes, neighborhood names, and boroughs
-  merge(zips, by = "zip", all=TRUE) %>% 
-  group_by(Borough) %>% 
-  select(`MCI ITEM`, repair_category, `DOCKET NO`, `CLOSING DATE`, `CLOSE CODE`, Borough, `MONTHLY MCI INCR PER ROOM`, `CLAIM COST`, `ALLOW COST`)
-=======
   left_join(clean_repair_cat, by = "MCI ITEM") |> 
   mutate(zip = str_extract(`BLDG ADDRESS`, "\\b\\d{5}(?=-\\d{4}\\s*$|\\s*$)")) |> 
   left_join(zips, by = "zip") |> 
@@ -243,7 +233,6 @@ mci_by_cat <- MCI_MAIN_FULL |>
     `CLAIM COST`, 
     `ALLOW COST`
   )
->>>>>>> 20a541c5d219ab67676c0552c81d844868bd3c82
 
 # Counts frequency of MCI Repair category in both denied/approved applications
 category_counts <- mci_by_cat |> 

@@ -157,3 +157,5 @@ zero_viols <- mci_results %>% filter(viols_before == 0 & viols_after == 0) %>%
 # Yes ! Bless. These are the same 75 values for which we hae NaN in the per unit rate diff. 
 # Because we add unit counts to the buildings with violations, the buildings with no violations never get matched a unit count, so are assigned unitstotal=0, leading to the NaN. 
 # If we want, we can make their per unit rate_diff = 0 
+
+

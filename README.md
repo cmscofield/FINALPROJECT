@@ -1,5 +1,5 @@
 ### About this repository
-This repository contains the code used in the analysis for the article, ["What is the Rent (Increase) Even For?"](LINK HERE). We measure the impact of major capital improvements (MCIs) on housing safety, vis-a-vis the incidence of housing code violations following an approved MCI.
+This repository contains the code used in the analysis for the article, ["What is the Rent (Increase) Even For?"](https://medium.com/@cms10172/what-is-the-rent-increase-even-for-943c39d6c584?sharedUserId=cms10172). We measure the impact of major capital improvements (MCIs) on housing safety, vis-a-vis the incidence of housing code violations following an approved MCI.
 MCI data is provided in this repo, but you will need to download some open-source data yourself (details below). 
 
 With questions/comments, please reach out to cristina.scofield@nyu.edu or rachel.boose@nyu.edu All errors are our own. 

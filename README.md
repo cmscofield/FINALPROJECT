@@ -7,7 +7,7 @@ With questions/comments, please reach out to cristina.scofield@nyu.edu or rachel
 ### Data Information:
 
 ##### Major Capital Improvement Data
-MCI Data (the Major Capital Improvement (MCI) Closed Case Report) can be found from NY State HCR [here](https://hcr.ny.gov/office-rent-administration-transparency-initiative). We used Google Gemini to convert these PDFs to usable CSV files. We used [geocoder.nyc](https://geocoder.nyc) to source Latitude/Longitude, BBL, and BINs for each of the buildings in our MCI dataset in addition to some manual coding in the script 'missing_BBL.R'.
+MCI Data (the Major Capital Improvement (MCI) Closed Case Report) can be found from NY State HCR [here](https://hcr.ny.gov/office-rent-administration-transparency-initiative). We used Google Gemini to convert these PDFs to usable CSV files. We used [geocoder.nyc](https://geocoder.nyc) to source Latitude/Longitude, BBL, and BINs for each of the buildings in our MCI dataset in addition to some manual coding.
 We've provided this cleaned, usable, and coded MCI data in the file "mci_addresses_w_binbbl-cleaned-and-coded.csv".
 
 ##### Housing Code Violations Data

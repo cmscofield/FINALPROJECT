@@ -87,10 +87,12 @@ Avg_MCI_costs_boro |>
   theme_minimal()
 
   #exporting this data to make plot in datawrapper
+borough_order <- c("Manhattan", "Bronx", "Brooklyn", "Queens", "Staten Island") #I want all the charts to be in the same order
+
 DW_costs_gap_boro <- Avg_MCI_costs_boro|>
   select(Borough, `Average Allow Cost`, `Average Claim Cost`) |>
-  arrange(desc(`Average Claim Cost`)) |>
-  write_csv("DW_mci_cost_gap_by_borough.csv") #This is used to make a dumbell Chart in Data Wrapper 
+  arrange(desc(`Average Claim Cost`)) |> #ignoring the arrange by borough here for aesthetic reasons 
+  write_csv("DW_mci_cost_gap_by_borough.csv") #This is used to make a dumbbell Chart in Data Wrapper 
 
 
 #Data Question: Whats the average approved rent increase per unit for MCIs (Chart 3)
@@ -114,7 +116,7 @@ Avg_MCI_costs_boro |>
   #exporting csv for datawrapper 
 DW_rent_increase <- Avg_MCI_costs_boro |>
   select(Borough, `Average Monthly MCI Increase / Room`) |>
-  arrange(desc(`Average Monthly MCI Increase / Room`)) |>
+  arrange(match(Borough, borough_order)) |> #consisten borough order
   write_csv("DW_avg_monthly_mci_increase_per_room.csv") #This is used to make a bar chart in datawrapper 
 
   #calculate citywide average approved rent increase - manually add reference line to bar chart
@@ -151,7 +153,10 @@ DW_mci_results <- mci_results_classified |>
     names_from = outcome, 
     values_from = n, 
     values_fill = 0
-  )
+  ) |> 
+  arrange(match(Borough, borough_order)) |> 
+  select(Borough, `Increased`, `Decreased`, `No Violations`)
+
 write_csv(DW_mci_results, "DW_mci_results_by_borough.csv") #This is used in datawrapper for paired bar chart
 
   #Create a csv of rate diff by zip for mapping in datawrapper

@@ -5,6 +5,7 @@
 ####        =====
 #Zip Codes from https://github.com/erikgregorywebb/nyc-housing/blob/master/Data/nyc-zip-codes.csv
 zips <- read_csv("nyc-zip-codes.csv") %>% mutate(zip=as.character(ZipCode))
+
 # Import Data
 # Each major capital improvement (from HCR)
 mci_data <-read_csv("major-capital-improvement-cases-master-v2.csv")
@@ -13,7 +14,7 @@ cat(sprintf("MCI Data contains %d unique addresses, including denied and voided.
       (mci_data %>% mutate(zip = str_sub(`BLDG ADDRESS`, -5)) %>%   merge(zips, by = "zip", all=TRUE) %>% filter(!is.na(ZipCode)) %>% filter(!is.na(`BLDG ADDRESS`)) %>% filter(`CLOSE CODE` != "DE") %>% filter(`CLOSE CODE` != "VO") %>% select(`BLDG ADDRESS`) %>% unique() %>% count())$n))
 
 # Coding the BBLs and BINs for each MCI                           
-coded_mci_address_bbls <- read_csv("mci_addresses_w_binbbl.csv") %>% 
+coded_mci_address_bbls <- read_csv("mci_data_w_binbbl-cleaned-and-coded.csv") %>% 
   rename(BBL = '_bbl',
          BIN = '_bin',
          geoLatitude = '_latitude',
@@ -23,22 +24,6 @@ coded_mci_address_bbls <- read_csv("mci_addresses_w_binbbl.csv") %>%
          BIN = as.character(BIN)) %>% 
   filter(!is.na(`BLDG ADDRESS`)) %>% 
   filter(BBL != "?")
-manual_mci_address_bbls <- read_csv('matched_mci_addresses.csv') %>% 
-  mutate(BBL = as.character(pad_matched_bbl),
-         BIN = as.character(pad_matched_bin),
-         geoLatitude = "missing",
-         geoLongitude = "missing",
-         `_location` = "manual") %>% 
-  select("BLDG ADDRESS", "_location", "geoLatitude", "geoLongitude", "BIN", "BBL" ) %>% 
-  # TwoManual Entries 
-  mutate(BBL = if_else(`BLDG ADDRESS` == "17-26 MADISON ST, FLUSHING, NY 11385", "4034600023", BBL),
-         BBL = if_else(`BLDG ADDRESS` == "20-31 GATES AVE, RIDGEWOOD, NY 11385", "4034850067", BBL),
-         
-         BIN = if_else(`BLDG ADDRESS` == "17-26 MADISON ST, FLUSHING, NY 11385", "4082703", BIN),
-         BIN = if_else(`BLDG ADDRESS` == "20-31 GATES AVE, RIDGEWOOD, NY 11385", "4083423", BIN))
-  
-    
-mci_address_bbls <- rbind(coded_mci_address_bbls, manual_mci_address_bbls) 
 
 cat(sprintf("Geocoding our data gives us %d unique properties.", 
             (mci_address_bbls %>% select(`BLDG ADDRESS`) %>% unique() %>% count())$n))

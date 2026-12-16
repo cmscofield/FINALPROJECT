@@ -14,7 +14,7 @@ cat(sprintf("MCI Data contains %d unique addresses, including denied and voided.
       (mci_data %>% mutate(zip = str_sub(`BLDG ADDRESS`, -5)) %>%   merge(zips, by = "zip", all=TRUE) %>% filter(!is.na(ZipCode)) %>% filter(!is.na(`BLDG ADDRESS`)) %>% filter(`CLOSE CODE` != "DE") %>% filter(`CLOSE CODE` != "VO") %>% select(`BLDG ADDRESS`) %>% unique() %>% count())$n))
 
 # Coding the BBLs and BINs for each MCI                           
-coded_mci_address_bbls <- read_csv("mci_data_w_binbbl-cleaned-and-coded.csv") %>% 
+mci_address_bbls <- read_csv("mci_data_w_binbbl-cleaned-and-coded.csv") %>% 
   rename(BBL = '_bbl',
          BIN = '_bin',
          geoLatitude = '_latitude',
